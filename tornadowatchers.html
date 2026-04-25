@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tornado.Watch - Хроники Разрушений</title>
+    <style>
+        /* Обновленные переменные для ТЕМНОЙ темы */
+        :root {
+            --bg-color: #101010;
+            --primary-bg: #1a1a1a;
+            --text-color: #e0e0e0;
+            --accent-color: #e74c3c;
+            --secondary-accent: #c0392b;
+            --card-border: #333;
+            --nav-bg: #0a0a0a;
+            --hero-overlay: rgba(0, 0, 0, 0.7);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        /* Навигация - ТЕМНАЯ */
+        nav {
+            background-color: var(--nav-bg);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #222;
+        }
+
+        /* Минималистичный логотип "Нано Банано" */
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .logo-icon {
+            font-size: 1.3rem;
+            line-height: 1;
+        }
+
+        /* Кнопка "Войти" УДАЛЕНА */
+
+        /* Главный экран (Hero) - ТЕМНЕЕ */
+        .hero {
+            height: 50vh;
+            background: linear-gradient(var(--hero-overlay), var(--hero-overlay)), url('https://placehold.co/1920x1080/050505/ffffff?text=Tornado+Force') center/cover;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .hero h2 { font-size: 3rem; margin-bottom: 0.5rem; color: white;}
+        .hero p { font-size: 1.1rem; max-width: 600px; margin-bottom: 1.5rem; color: #ccc;}
+
+        /* Новая кнопка "Посмотреть где образуются торнадо" */
+        .btn-check-tornadoes {
+            display: inline-block;
+            background-color: var(--accent-color);
+            color: white;
+            padding: 0.8rem 1.8rem;
+            font-size: 1rem;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .btn-check-tornadoes:hover {
+            background-color: var(--secondary-accent);
+        }
+
+        /* Секции контента - ТЕМНЫЕ */
+        .section {
+            padding: 4rem 2rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+            font-size: 2.2rem;
+            color: #fff;
+        }
+
+        /* Шкала EF (Аккордеон) */
+        .ef-container { display: flex; flex-direction: column; gap: 10px; }
+        .ef-card { background: var(--primary-bg); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.3); overflow: hidden; border: 1px solid var(--card-border); border-left: 5px solid #444; }
+        .ef-header { padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: transparent; transition: background 0.3s; }
+        .ef-header:hover { background: #222; }
+        .ef-header h3 { margin: 0; display: flex; align-items: center; gap: 15px; color: #fff;}
+        .ef-badge { background: #444; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.9rem; }
+        .arrow { border: solid #777; border-width: 0 2px 2px 0; display: inline-block; padding: 3px; transform: rotate(45deg); transition: transform 0.3s; }
+        .ef-body { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out, padding 0.3s ease; background: transparent; padding: 0 1.5rem; color: #bbb;}
+        .ef-card.active { border-left-color: var(--accent-color); border-color: var(--accent-color); }
+        .ef-card.active .ef-badge { background: var(--accent-color); }
+        .ef-card.active .ef-body { max-height: 500px; padding-bottom: 1.5rem; }
+        .ef-card.active .arrow { transform: rotate(-135deg); border-color: #fff; }
+
+        /* История торнадо */
+        .history-card {
+            background: var(--primary-bg);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 3rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 1px solid var(--card-border);
+        }
+
+        .history-card img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .history-content { padding: 2rem; }
+        .history-content h3 { color: #fff; font-size: 1.8rem; margin-bottom: 0.5rem; }
+        .stats { display: flex; gap: 15px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .stat-badge { background: #333; padding: 5px 10px; border-radius: 4px; font-size: 0.9rem; font-weight: bold; color: #ccc; border: 1px solid #444;}
+
+        /* Охотники за торнадо - ТЕМНАЯ */
+        .chasers-section { background-color: var(--primary-bg); color: #bbb; padding: 4rem 2rem; border-top: 1px solid var(--card-border); }
+        .chasers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; max-width: 1000px; margin: 0 auto; }
+        .chasers-text h3 { color: #fff; font-size: 1.8rem; margin-bottom: 1rem; }
+        .chasers-text p { margin-bottom: 1rem; }
+        .tragedy-box { background: rgba(231, 76, 60, 0.05); border-left: 4px solid var(--accent-color); padding: 1.5rem; margin-top: 2rem; color: #aaa; border-radius: 0 5px 5px 0;}
+
+        footer { background: var(--nav-bg); color: #777; text-align: center; padding: 2rem; border-top: 1px solid #222; }
+
+        @media (max-width: 768px) {
+            .chasers-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a href="#" class="logo">
+            <span class="logo-icon">🌪️</span>
+            <span>Tornado.Watch</span>
+        </a>
+    </nav>
+
+    <header class="hero">
+        <h2>Хроники Разрушений</h2>
+        <p>От шкалы измерений до самых смертоносных вихрей в истории. Посмотри, что происходит прямо сейчас.</p>
+        <a href="https://www.spc.noaa.gov/products/outlook/day1otlk.html" target="_blank" class="btn-check-tornadoes">посмотреть где сейчас образуются торнадо</a>
+    </header>
+
+    <main>
+        <section class="section">
+            <h2 class="section-title">Классификация по шкале Фудзиты (EF)</h2>
+            <div class="ef-container">
+                <div class="ef-card">
+                    <div class="ef-header" onclick="toggleEF(this)">
+                        <h3><span class="ef-badge">EF1</span> Умеренные торнадо</h3>
+                        <div><span class="arrow"></span></div>
+                    </div>
+                    <div class="ef-body">
+                        <p><strong>Скорость:</strong> 138–177 км/ч</p>
+                        <p><strong>Последствия:</strong> Повреждение крыш, вырывание деревьев с неглубоким корнем.</p>
+                    </div>
+                </div>
+                <div class="ef-card">
+                    <div class="ef-header" onclick="toggleEF(this)">
+                        <h3><span class="ef-badge">EF2</span> Значительные торнадо</h3>
+                        <div><span class="arrow"></span></div>
+                    </div>
+                    <div class="ef-body">
+                        <p><strong>Скорость:</strong> 178–217 км/ч</p>
+                        <p><strong>Последствия:</strong> Сорванные крыши, разрушение мобильных домов, крупные деревья вырываются с корнем.</p>
+                    </div>
+                </div>
+                <div class="ef-card">
+                    <div class="ef-header" onclick="toggleEF(this)">
+                        <h3><span class="ef-badge">EF3</span> Сильные торнадо</h3>
+                        <div><span class="arrow"></span></div>
+                    </div>
+                    <div class="ef-body">
+                        <p><strong>Скорость:</strong> 218–266 км/ч</p>
+                        <p><strong>Последствия:</strong> Разрушаются этажи, опрокидываются поезда, тяжелые машины отбрасывает в сторону.</p>
+                    </div>
+                </div>
+                <div class="ef-card">
+                    <div class="ef-header" onclick="toggleEF(this)">
+                        <h3><span class="ef-badge">EF4</span> Разрушительные торнадо</h3>
+                        <div><span class="arrow"></span></div>
+                    </div>
+                    <div class="ef-body">
+                        <p><strong>Скорость:</strong> 267–322 км/ч</p>
+                        <p><strong>Последствия:</strong> Дома сравниваются с землей, автомобили превращаются в снаряды.</p>
+                    </div>
+                </div>
+                <div class="ef-card">
+                    <div class="ef-header" onclick="toggleEF(this)">
+                        <h3><span class="ef-badge" style="background:var(--accent-color)">EF5</span> Невероятные торнадо</h3>
+                        <div><span class="arrow"></span></div>
+                    </div>
+                    <div class="ef-body">
+                        <p><strong>Скорость:</strong> Свыше 322 км/ч</p>
+                        <p><strong>Последствия:</strong> Прочные здания сдувает с фундаментов, сталебетонные конструкции критически повреждаются.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" style="background-color: var(--primary-bg); max-width: 100%; border-top: 1px solid var(--card-border);">
+            <div style="max-width: 1000px; margin: 0 auto;">
+                <h2 class="section-title">Самые катастрофические торнадо в истории</h2>
+
+                <article class="history-card">
+                    <img src="tornado1.png" alt="Торнадо Трех Штатов">
+                    <div class="history-content">
+                        <h3>Торнадо «Трех штатов» (Tri-State Tornado)</h3>
+                        <div class="stats">
+                            <span class="stat-badge">Дата: 18 марта 1925</span>
+                            <span class="stat-badge">Категория: F5 (эквивалент)</span>
+                            <span class="stat-badge">Погибших: 695</span>
+                            <span class="stat-badge">Длина пути: 352 км</span>
+                        </div>
+                        <p><strong>Формирование и путь:</strong> Сформировался около 13:00 по местному времени на юго-востоке штата Миссури. Пересек реку Миссисипи, прошел через южный Иллинойс, полностью уничтожив несколько шахтерских городков, и рассеялся в Индиане около 16:30. </p>
+                        <p><br><strong>Особенности:</strong> Оставался на земле непрерывно 3,5 часа — абсолютный рекорд. Из-за отсутствия систем оповещения в те годы люди просто не знали о надвигающейся стене смерти.</p>
+                    </div>
+                </article>
+
+                <article class="history-card">
+                    <img src="tornado2.png" alt="Торнадо в Джоплине">
+                    <div class="history-content">
+                        <h3>Торнадо в Джоплине (Joplin Tornado)</h3>
+                        <div class="stats">
+                            <span class="stat-badge">Дата: 22 мая 2011</span>
+                            <span class="stat-badge">Категория: EF5</span>
+                            <span class="stat-badge">Погибших: 158</span>
+                            <span class="stat-badge">Ущерб: ~$2.8 млрд</span>
+                        </div>
+                        <p><strong>Формирование и путь:</strong> Коснулся земли в 17:17 у западной границы города Джоплин (штат Миссури). Начав как слабый смерч, он стремительно усилился, трансформировавшись в многовихревой торнадо шириной до 1.6 километра.</p>
+                        <p><br><strong>Особенности:</strong> Прошел прямо через густонаселенные районы Джоплина, разрезав город пополам. Уничтожил школы, церкви, целые кварталы и нанес прямой удар по региональной больнице Сент-Джонс.</p>
+                    </div>
+                </article>
+
+                <article class="history-card">
+                    <img src="tornado3.png" alt="Торнадо в Эль-Рино">
+                    <div class="history-content">
+                        <h3>Монстр Эль-Рино (El Reno Tornado)</h3>
+                        <div class="stats">
+                            <span class="stat-badge">Дата: 31 мая 2013</span>
+                            <span class="stat-badge">Категория: EF3 (ветер EF5)</span>
+                            <span class="stat-badge">Погибших: 8 (все в авто)</span>
+                            <span class="stat-badge">Ширина: 4.2 км (Рекорд)</span>
+                        </div>
+                        <p><strong>Формирование и путь:</strong> Коснулся земли к западу от города Эль-Рино (Оклахома). Этот торнадо вел себя крайне нестабильно, его ширина невероятным образом увеличилась до рекордных 4.2 км всего за несколько минут.</p>
+                        <p><br><strong>Особенности:</strong> Внутри главной воронки вращались скрытые суб-вихри со скоростью ветра более 475 км/ч. Торнадо непредсказуемо менял направление, делая петли, что застало врасплох многих опытных охотников за штормами.</p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="chasers-section" id="storm-chasers">
+            <h2 class="section-title">Охотники за торнадо (Storm Chasers)</h2>
+            <div class="chasers-grid">
+                <div class="chasers-text">
+                    <h3>Погоня за монстром</h3>
+                    <p>Охотники за штормами — это метеорологи, исследователи и экстремалы, которые намеренно приближаются к торнадо. Их главная цель — сбор критически важных данных и съемка редких кадров.</p>
+                    
+                    <h3 style="margin-top: 2rem; font-size: 1.4rem;">Их броня: Автомобили-перехватчики</h3>
+                    <p>Профессионалы строят специализированные транспортные средства, такие как <strong>Dominator</strong>.</p>
+                    <ul style="list-style-position: inside; margin-bottom: 1rem; color: #999;">
+                        <li><strong>Броня:</strong> Сварные стальные пластины, защищающие от обломков.</li>
+                        <li><strong>Стекла:</strong> Пуленепробиваемый поликарбонат, способный выдержать удары.</li>
+                        <li><strong>Гидравлика:</strong> Машины умеют "приседать" к днищу.</li>
+                        <li><strong>Якоря:</strong> Специальные стальные колья вбиваются в землю, фиксируя машину.</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <img src="interceptor.png" alt="Машина охотников за торнадо" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); border: 1px solid var(--card-border);">
+                    
+                   <div class="tragedy-box">
+    <div class="tragedy-flex-container">
+        <img src="twistex.png" alt="Команда TWISTEX" class="tragedy-img">
+        
+        <div class="tragedy-text">
+            <h4 style="color: var(--accent-color); margin-bottom: 10px; font-size: 1.2rem;">Трагедия TWISTEX (Эль-Рино, 2013)</h4>
+            <p style="font-size: 0.95rem;">31 мая 2013 года во время преследования торнадо в Эль-Рино погибли легендарный исследователь <strong>Тим Самарас</strong>, его сын Пол и метеоролог Карл Янг...</p>
+            <p style="font-size: 0.95rem; margin-top: 10px;">Их небронированный Chevrolet Cobalt отбросило почти на километр. Эта трагедия стала напоминанием о том, что природу невозможно полностью предсказать.</p>
+        </div>
+    </div>
+</div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Исследование Торнадо</p>
+    </footer>
+
+    <script>
+        function toggleEF(header) {
+            const card = header.parentElement;
+            const container = document.querySelector('.ef-container');
+            const allCards = container.querySelectorAll('.ef-card');
+            const isActive = card.classList.contains('active');
+
+            allCards.forEach(c => c.classList.remove('active'));
+
+            if (!isActive) {
+                card.classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>
